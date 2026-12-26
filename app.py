@@ -12,6 +12,7 @@ import streamlit as st
 
 import config
 import generator
+import images
 import retriever
 import voice
 
@@ -282,7 +283,7 @@ if not key_ready:
     st.warning("GROQ_API_KEY is missing. Add it in Colab Secrets (key icon in the "
                "left sidebar) and pass it to the app as an environment variable.")
 
-media_map = load_media_map()
+media_map = {**images.fetch_disease_images(), **load_media_map()}
 chat_area = st.container()
 
 audio = st.audio_input(
