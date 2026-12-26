@@ -108,47 +108,80 @@ def pick_caption(caption, language):
 
 def apply_theme(direction):
     align = "right" if direction == "rtl" else "left"
-    st.markdown(
-        f"""
+    font = ("'Noto Nastaliq Urdu', 'Noto Naskh Arabic', serif"
+            if direction == "rtl" else "'Mukta', sans-serif")
+    leading = "2.1" if direction == "rtl" else "1.6"
+
+    css = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Mukta:wght@400;600;800&family=Noto+Naskh+Arabic:wght@400;700&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap');
 
-.stApp {{ background: #F4F9F4; color: #1B4332; }}
-header[data-testid="stHeader"] {{ background: #F4F9F4; }}
+.stApp { background: #F4F9F4; color: #1B4332; }
+header[data-testid="stHeader"] { background: transparent; }
+.block-container { max-width: 820px; padding-top: 3.5rem; }
 
-section[data-testid="stSidebar"] {{ background: #1B4332; }}
-section[data-testid="stSidebar"] :is(h1, h2, h3, label, p) {{ color: #FFFFFF; }}
-section[data-testid="stSidebar"] div[data-baseweb="select"] * {{ color: #1B4332; }}
-.stButton > button {{
-    background: #2D6A4F; border: 1px solid #D4A373; border-radius: 10px; width: 100%;
-}}
-.stButton > button:hover {{ background: #1B4332; border-color: #D4A373; }}
-.stButton > button p {{ color: #FFFFFF !important; }}
+/* Header: compact, with ploughed-field stripes */
+.kissan-header {
+    background: #1B4332; border-radius: 18px;
+    padding: 1.6rem 1.8rem 2.4rem; margin-bottom: 1.4rem;
+    position: relative; overflow: hidden;
+}
+.kissan-header::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 14px;
+    background: repeating-linear-gradient(115deg, #D4A373 0 14px, #2D6A4F 14px 28px);
+}
+.kissan-header h1 { color: #FFFFFF; font-size: 2rem; font-weight: 800; padding: 0; margin: 0; }
+.kissan-header p { color: #E9D8C3; font-size: 1.05rem; margin: .3rem 0 0; }
 
-.kissan-header {{
-    background: linear-gradient(135deg, #1B4332, #2D6A4F);
-    border-bottom: 5px solid #D4A373; border-radius: 16px;
-    padding: 1.2rem 1.5rem; margin-bottom: 1rem;
-}}
-.kissan-header h1, .kissan-header p {{ color: #FFFFFF; margin: 0; }}
+/* Chat */
+div[data-testid="stChatMessage"] {
+    background: #FFFFFF; border: 1px solid #DCE9DF; border-radius: 16px; padding: 1rem 1.2rem;
+}
+div[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]),
+div[data-testid="stChatMessage"][aria-label*="user"] {
+    background: #E3F0E6; border-color: #C9DFCF;
+}
+div[data-testid="stExpander"] { background: #FFFFFF; border-radius: 12px; }
 
-div[data-testid="stChatMessage"] {{
-    background: #FFFFFF; border: 1px solid #D8E8DC; border-radius: 14px;
-}}
-div[data-testid="stExpander"] {{ background: #FFFFFF; border-radius: 10px; }}
+/* Inputs */
+[data-testid="stBottom"], [data-testid="stBottom"] > div { background: #F4F9F4; }
+[data-testid="stChatInput"] > div {
+    background: #FFFFFF; border: 2px solid #2D6A4F; border-radius: 28px;
+}
+[data-testid="stAudioInput"] > div { background: #FFFFFF; border-radius: 14px; }
 
+/* Sidebar */
+section[data-testid="stSidebar"] { background: #1B4332; }
+section[data-testid="stSidebar"] :is(h1, h2, h3, label, p) { color: #FFFFFF; }
+section[data-testid="stSidebar"] div[data-baseweb="select"] * { color: #1B4332; }
+section[data-testid="stSidebar"] :is(.stButton, .stButton > button) { width: 100%; }
+.stButton > button {
+    background: #2D6A4F; border: 1px solid #3F7F62; border-radius: 12px;
+    padding: .55rem .9rem;
+}
+.stButton > button:hover { background: #D4A373; border-color: #D4A373; }
+.stButton > button p { color: #FFFFFF !important; font-weight: 600; }
+.stButton > button:hover p { color: #1B4332 !important; }
+
+/* Language direction and font */
 section[data-testid="stMain"] :is([data-testid="stMarkdownContainer"], label, textarea, .kissan-header),
-section[data-testid="stSidebar"] :is([data-testid="stMarkdownContainer"], label) {{
-    direction: {direction}; text-align: {align};
-}}
-.stApp :is(h1, h2, h3, p, li, label, textarea) {{
-    font-family: {"'Noto Nastaliq Urdu', 'Noto Naskh Arabic', serif" if direction == "rtl" else "sans-serif"};
-    {"line-height: 2.1;" if direction == "rtl" else ""}
-}}
+section[data-testid="stSidebar"] :is([data-testid="stMarkdownContainer"], label) {
+    direction: __DIR__; text-align: __ALIGN__;
+}
+.stApp :is(h1, h2, h3, p, li, label, textarea) {
+    font-family: __FONT__; line-height: __LEADING__;
+}
+
+@media (max-width: 640px) {
+    .kissan-header { padding: 1.1rem 1.1rem 1.9rem; }
+    .kissan-header h1 { font-size: 1.45rem; }
+}
 </style>
-""",
-        unsafe_allow_html=True,
-    )
+"""
+    for token, value in {"__DIR__": direction, "__ALIGN__": align,
+                         "__FONT__": font, "__LEADING__": leading}.items():
+        css = css.replace(token, value)
+    st.markdown(css, unsafe_allow_html=True)
 
 
 def build_answer(query, language, reply_format, media_map):
